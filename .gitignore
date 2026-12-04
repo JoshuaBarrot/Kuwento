@@ -1,0 +1,57 @@
+## ==========================================
+## 1. Microsoft Access Databases & Lock Files
+## ==========================================
+*.accdb
+*.laccdb
+*.mdb
+*.ldb
+
+# Allow ONLY the clean, empty template database
+# (Remove this line if you prefer keeping all .accdb files out of Git)
+!Kuwento.template.accdb
+
+## ==========================================
+## 2. .NET / C# Build & Publish Outputs
+## ==========================================
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+publish/
+*.exe
+*.dll
+*.pdb
+*.cache
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## ==========================================
+## 3. VS Code & Visual Studio IDE Files
+## ==========================================
+.vs/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+## ==========================================
+## 4. Windows OS & Temporary Files
+## ==========================================
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.tmp
+*.bak
+*.log
