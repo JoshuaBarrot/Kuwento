@@ -123,8 +123,8 @@ namespace Kuwento.DataAccess
         // =========================================================
         // GITHUB PUBLIC REPO CONTENT SYNC START
         // =========================================================
-        private const string GitHubOwner = "YOUR_GITHUB_USERNAME";
-        private const string GitHubRepo = "YOUR_REPO_NAME";
+        private const string GitHubOwner = "JoshuaBarrot";
+        private const string GitHubRepo = "Kuwento";
         private const string GitHubContentFolder = "content";
 
         private class GitHubFileEntry
