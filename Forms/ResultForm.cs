@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Kuwento.Models;
+using Kuwento.DataAccess;
 
 namespace Kuwento.Forms
 {
@@ -17,13 +18,40 @@ namespace Kuwento.Forms
             InitializeComponent();
         }
 
-        public ResultForm(UserAccount user, QuizResultSummary summary, StoryReaderForm readerForm) : this()
+        // 3-argument constructor called by QuizGameForm after completing a quiz
+        public ResultForm(UserAccount user, QuizResultSummary summary, StoryReaderForm readerForm)
         {
+            InitializeComponent();
             _user = user;
             _summary = summary;
             _readerForm = readerForm;
+
             PopulateResults();
         }
+
+        // 5-argument constructor overload used when StoryReaderForm opens ResultForm in review-only mode
+        public ResultForm(UserAccount user, Story story, int score, StoryReaderForm readerForm, bool isReviewOnly = false)
+        {
+            InitializeComponent();
+            _user = user;
+            _readerForm = readerForm;
+
+            _summary = new()
+            {
+                TotalScore = score,
+                UpdatedStreak = user.StreakCount,
+                PreviousTier = user.AccountTier
+            };
+
+            PopulateResults();
+
+            if (isReviewOnly)
+            {
+                lblTitle.Text = "✅ Daily Challenge Already Completed!";
+                lblBreakdown.Text = "• Status: Score already recorded today (1 attempt per day)\n• Come back tomorrow for the next Kuwento!";
+            }
+        }
+ 
 
         private void PopulateResults()
         {
@@ -36,7 +64,7 @@ namespace Kuwento.Forms
             lblStreak.Text = _user.IsGuest
                 ? "⚠️ Guest Mode — Daily Streak is not recorded!"
                 : $"🔥 Streak Meter: {_summary.UpdatedStreak} Consecutive Day(s)!";
-            lblStreak.ForeColor = _user.IsGuest ? Color.FromArgb(194, 65, 12) : Color.FromArgb(217, 119, 6);
+            if(_user.IsGuest) lblStreak.ForeColor = Color.FromArgb(194, 65, 12);
 
             string tierMessage;
             if (_user.IsGuest)

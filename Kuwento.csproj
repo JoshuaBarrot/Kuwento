@@ -14,9 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
-  <None Update="Kuwento.template.accdb">
+  <None Update="Kuwento.accdb">
     <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    <TargetPath>Kuwento.accdb</TargetPath>
   </None>
 </ItemGroup>
 

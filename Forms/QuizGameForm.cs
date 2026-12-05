@@ -10,23 +10,31 @@ namespace Kuwento.Forms
 {
     public partial class QuizGameForm : Form
     {
+        // =========================================================
+        // 1. SESSION & QUIZ STATE FIELDS
+        // =========================================================
         private readonly UserAccount _user = UserAccount.CreateGuest();
         private readonly Story _story = new Story();
         private readonly StoryReaderForm? _readerForm;
         private readonly List<QuizQuestion> _questions = new List<QuizQuestion>();
 
         private int _currentIndex = 0;
-        private int _vocabScore = 0;
-        private int _contextScore = 0;
+        private int _vocabScore = 0;       // Tracks Questions 1–5 (Talasalitaan)
+        private int _contextScore = 0;     // Tracks Questions 6–10 (Kalamnan)
+        private bool _isAnswerRevealed = false; // False = awaiting answer | True = showing green/red feedback
 
         private readonly Stopwatch _stopwatch = new Stopwatch();
 
+        // =========================================================
+        // 2. CONSTRUCTORS
+        // =========================================================
         // Parameterless constructor required by UiTools WinForms Designer
         public QuizGameForm()
         {
             InitializeComponent();
         }
 
+        // Main runtime constructor called from StoryReaderForm Slide 5
         public QuizGameForm(UserAccount user, Story story, StoryReaderForm readerForm) : this()
         {
             _user = user;
@@ -35,10 +43,14 @@ namespace Kuwento.Forms
             _questions = DatabaseHelper.GetQuestionsForStoryAndTier(_story.StoryID, _user.AccountTier);
 
             Text = $"Kuwento Quiz — {_user.TierDisplayName}";
+            UpdateTopBar();
             StartTimer();
             DisplayQuestion();
         }
 
+        // =========================================================
+        // 3. TIMER & QUESTION RENDERING
+        // =========================================================
         private void StartTimer()
         {
             _stopwatch.Start();
@@ -48,17 +60,20 @@ namespace Kuwento.Forms
         private void UiTimer_Tick(object? sender, EventArgs e)
         {
             TimeSpan ts = _stopwatch.Elapsed;
-            lblTimer.Text = $"⏱ Time: {ts.Minutes:D2}:{ts.Seconds:D2}";
+            lblTimer.Text = $"{ts.Minutes:D2}:{ts.Seconds:D2}";
         }
 
+        // Loads the current question and resets radio button colors/lock state
         private void DisplayQuestion()
         {
-            if (_questions.Count == 0) return;
+            _isAnswerRevealed = false;
+            ResetOptionStyles();
 
-            QuizQuestion q = _questions[_currentIndex];
-            lblProgress.Text = $"Question {_currentIndex + 1} of {_questions.Count}";
-            lblCategoryBadge.Text = q.QuestionType == "Vocabulary" ? "📖 VOCABULARY (1–5)" : "🧠 STORY CONTEXT (6–10)";
-            lblCategoryBadge.BackColor = q.QuestionType == "Vocabulary" ? Color.FromArgb(37, 99, 235) : Color.FromArgb(124, 58, 237);
+            var q = _questions[_currentIndex];
+            lblProgress.Text = $"Tanong {_currentIndex + 1} ng {_questions.Count}";
+            lblCategoryBadge.Text = q.QuestionType == "Talasalitaan"
+                ? "📖 TALASALITAAN (1–5)"
+                : "🧠 KALAMNAN (6–10)";
 
             lblQuestionText.Text = q.QuestionText;
             rbA.Text = $"A. {q.OptionA}";
@@ -66,63 +81,155 @@ namespace Kuwento.Forms
             rbC.Text = $"C. {q.OptionC}";
             rbD.Text = $"D. {q.OptionD}";
 
-            rbA.Checked = rbB.Checked = rbC.Checked = rbD.Checked = false;
-            btnSubmitAnswer.Text = (_currentIndex == _questions.Count - 1) ? "Finish & View Results ✓" : "Next Question →";
+            btnSubmitAnswer.Text = "Ipasa ang Sagot →";
         }
 
+        // =========================================================
+        // 4. TWO-CLICK ANSWER SUBMISSION & FEEDBACK FLOW
+        // =========================================================
         private void BtnSubmitAnswer_Click(object? sender, EventArgs e)
         {
-            string selected = rbA.Checked ? "A" : rbB.Checked ? "B" : rbC.Checked ? "C" : rbD.Checked ? "D" : string.Empty;
-            if (string.IsNullOrEmpty(selected))
+            // PHASE 2 (Second Click): Feedback is already visible -> move to next question or ResultForm
+            if (_isAnswerRevealed)
             {
-                MessageBox.Show("Please select an answer before proceeding.", "Select Option", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            QuizQuestion current = _questions[_currentIndex];
-            if (selected == current.CorrectOption)
-            {
-                if (current.QuestionType == "Vocabulary") _vocabScore++;
-                else _contextScore++;
-            }
-
-            _currentIndex++;
-            if (_currentIndex < _questions.Count)
-            {
-                DisplayQuestion();
-            }
-            else
-            {
-                _stopwatch.Stop();
-                uiTimer.Stop();
-
-                int elapsedSecs = Math.Max(1, (int)_stopwatch.Elapsed.TotalSeconds);
-                QuizResultSummary summary;
-
-                if (_user.IsGuest)
+                if (_currentIndex < _questions.Count - 1)
                 {
-                    summary = new QuizResultSummary
-                    {
-                        TotalScore = _vocabScore + _contextScore,
-                        VocabularyScore = _vocabScore,
-                        ContextScore = _contextScore,
-                        ElapsedSeconds = elapsedSecs,
-                        PreviousTier = 1,
-                        NewTier = 1,
-                        UpdatedStreak = 0
-                    };
+                    _currentIndex++;
+                    DisplayQuestion();
                 }
                 else
                 {
-                    summary = DatabaseHelper.RecordCompletedGame(_user, _story.StoryID, _vocabScore, _contextScore, elapsedSecs);
+                    FinishQuizAndOpenResults();
                 }
+                return;
+            }
 
-                Close();
-                if (_readerForm != null)
+            // PHASE 1 (First Click): Validate choice, update score, and highlight correct/wrong options
+            string selectedOption = GetSelectedOption();
+            if (string.IsNullOrEmpty(selectedOption))
+            {
+                MessageBox.Show("Pumili muna ng sagot bago magpatuloy.", "Walang Napiling Sagot",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var currentQuestion = _questions[_currentIndex];
+            bool isCorrect = selectedOption.Equals(currentQuestion.CorrectOption, StringComparison.OrdinalIgnoreCase);
+
+            if (isCorrect)
+            {
+                // Check both Tagalog and English labels so vocabulary points always register
+                bool isVocab = currentQuestion.QuestionType.Equals("Talasalitaan", StringComparison.OrdinalIgnoreCase)
+                            || currentQuestion.QuestionType.Equals("Vocabulary", StringComparison.OrdinalIgnoreCase);
+
+                if (isVocab)
+                    _vocabScore++;
+                else
+                    _contextScore++;
+            }
+
+            HighlightAnswers(selectedOption, currentQuestion.CorrectOption);
+            _isAnswerRevealed = true;
+
+            // Change button label for the second click
+            bool isLastQuestion = (_currentIndex == _questions.Count - 1);
+            btnSubmitAnswer.Text = isLastQuestion ? "Total na Puntos" : "Susunod na Tanong →";
+        }
+
+        // =========================================================
+        // 5. QUIZ COMPLETION & RESULT FORM HANDOFF (Needs DB method check)
+        // =========================================================
+        private void FinishQuizAndOpenResults()
+        {
+            // Stop both timers so completion time freezes on Question 10
+            _stopwatch.Stop();
+            uiTimer.Stop();
+
+            int elapsedSeconds = (int)_stopwatch.Elapsed.TotalSeconds;
+
+            //Records game status
+            QuizResultSummary summary = DatabaseHelper.RecordCompletedGame(
+                _user,
+                _story.StoryID,
+                _vocabScore,
+                _contextScore,
+                elapsedSeconds
+            );
+
+            // Hand off to ResultForm's 3-argument constructor
+            Hide();
+            using (var resultForm = new ResultForm(_user, summary, _readerForm!))
+            {
+                resultForm.ShowDialog();
+            }
+            Close();
+        }
+
+        // =========================================================
+        // 6. RADIO BUTTON STYLING & SELECTION HELPERS
+        // =========================================================
+        private void ResetOptionStyles()
+        {
+            RadioButton[] options = { rbA, rbB, rbC, rbD };
+            foreach (var rb in options)
+            {
+                rb.AutoCheck = true;
+                rb.Checked = false;
+                rb.ForeColor = Color.FromArgb(224,224,224);
+                rb.Font = new Font(rb.Font, FontStyle.Regular);
+            }
+        }
+
+        private string GetSelectedOption()
+        {
+            if (rbA.Checked) return "A";
+            if (rbB.Checked) return "B";
+            if (rbC.Checked) return "C";
+            if (rbD.Checked) return "D";
+            return string.Empty;
+        }
+
+        private void HighlightAnswers(string selectedOption, string correctOption)
+        {
+            RadioButton[] options = { rbA, rbB, rbC, rbD };
+            string[] letters = { "A", "B", "C", "D" };
+
+            for (int i = 0; i < options.Length; i++)
+            {
+                // AutoCheck = false locks the selection while keeping colors bright (unlike Enabled = false)
+                options[i].AutoCheck = false;
+
+                if (letters[i].Equals(correctOption, StringComparison.OrdinalIgnoreCase))
                 {
-                    var resultForm = new ResultForm(_user, summary, _readerForm);
-                    resultForm.Show();
+                    // Green highlight for the correct answer
+                    options[i].ForeColor = Color.FromArgb(154, 205, 50);
+                    options[i].Font = new Font(options[i].Font, FontStyle.Bold);
                 }
+                else if (letters[i].Equals(selectedOption, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Red highlight if the user picked a wrong option
+                    options[i].ForeColor = Color.FromArgb(248, 113, 113);
+                }
+            }
+        }
+
+        private void UpdateTopBar()
+        {
+            lblUserBadge.Text = $"#Kuwento {_story.StoryID}";
+
+            if (_user.IsGuest)
+            {
+                lblTierBadge.Text = "Guest";
+            }
+            else
+            {
+                lblTierBadge.Text = _user.AccountTier switch
+                {
+                    1 => "Sabik",
+                    2 => "Tuklas",
+                    3 => "Usisa",
+                    _ => "Sabik"
+                };
             }
         }
     }

@@ -36,7 +36,6 @@ namespace Kuwento.Forms
             this.lblStoryTitle = new System.Windows.Forms.Label();
             this.lblSlideCounter = new System.Windows.Forms.Label();
             this.lblHint = new System.Windows.Forms.Label();
-            this.rtbSlideText = new System.Windows.Forms.RichTextBox();
             this.pnlDictionaryHover = new System.Windows.Forms.Panel();
             this.btnCloseHover = new System.Windows.Forms.Button();
             this.lblDictWord = new System.Windows.Forms.Label();
@@ -44,8 +43,11 @@ namespace Kuwento.Forms
             this.lblDictSyn = new System.Windows.Forms.Label();
             this.btnPrev = new System.Windows.Forms.Button();
             this.btnNext = new System.Windows.Forms.Button();
+            this.pnlSlideContainer = new System.Windows.Forms.Panel();
+            this.rtbSlideText = new System.Windows.Forms.RichTextBox();
             this.pnlTopBar.SuspendLayout();
             this.pnlDictionaryHover.SuspendLayout();
+            this.pnlSlideContainer.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlTopBar
@@ -81,11 +83,12 @@ namespace Kuwento.Forms
             this.btnLoginLogout.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnLoginLogout.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnLoginLogout.ForeColor = System.Drawing.Color.YellowGreen;
-            this.btnLoginLogout.Location = new System.Drawing.Point(1135, 6);
+            this.btnLoginLogout.Location = new System.Drawing.Point(1111, 6);
             this.btnLoginLogout.Name = "btnLoginLogout";
-            this.btnLoginLogout.Size = new System.Drawing.Size(116, 35);
+            this.btnLoginLogout.Size = new System.Drawing.Size(140, 35);
             this.btnLoginLogout.TabIndex = 1;
             this.btnLoginLogout.Text = "👤 Log In";
+            this.btnLoginLogout.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.btnLoginLogout.UseVisualStyleBackColor = false;
             this.btnLoginLogout.Click += new System.EventHandler(this.BtnLoginLogout_Click);
             // 
@@ -94,7 +97,7 @@ namespace Kuwento.Forms
             this.lblTierBadge.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblTierBadge.Font = new System.Drawing.Font("Segoe UI Semibold", 10.2F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblTierBadge.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
-            this.lblTierBadge.Location = new System.Drawing.Point(909, 14);
+            this.lblTierBadge.Location = new System.Drawing.Point(885, 14);
             this.lblTierBadge.Name = "lblTierBadge";
             this.lblTierBadge.Size = new System.Drawing.Size(220, 22);
             this.lblTierBadge.TabIndex = 1;
@@ -106,7 +109,7 @@ namespace Kuwento.Forms
             this.lblStoryTitle.AutoSize = true;
             this.lblStoryTitle.Font = new System.Drawing.Font("Arial Rounded MT Bold", 25.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.lblStoryTitle.ForeColor = System.Drawing.Color.YellowGreen;
-            this.lblStoryTitle.Location = new System.Drawing.Point(30, 82);
+            this.lblStoryTitle.Location = new System.Drawing.Point(57, 82);
             this.lblStoryTitle.Name = "lblStoryTitle";
             this.lblStoryTitle.Size = new System.Drawing.Size(237, 50);
             this.lblStoryTitle.TabIndex = 1;
@@ -118,7 +121,7 @@ namespace Kuwento.Forms
             this.lblSlideCounter.AutoSize = true;
             this.lblSlideCounter.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.lblSlideCounter.ForeColor = System.Drawing.Color.DimGray;
-            this.lblSlideCounter.Location = new System.Drawing.Point(1097, 159);
+            this.lblSlideCounter.Location = new System.Drawing.Point(1034, 159);
             this.lblSlideCounter.Name = "lblSlideCounter";
             this.lblSlideCounter.Size = new System.Drawing.Size(119, 23);
             this.lblSlideCounter.TabIndex = 2;
@@ -130,30 +133,12 @@ namespace Kuwento.Forms
             this.lblHint.BackColor = System.Drawing.Color.Transparent;
             this.lblHint.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Italic);
             this.lblHint.ForeColor = System.Drawing.Color.Silver;
-            this.lblHint.Location = new System.Drawing.Point(30, 147);
+            this.lblHint.Location = new System.Drawing.Point(57, 147);
             this.lblHint.Name = "lblHint";
             this.lblHint.Size = new System.Drawing.Size(567, 20);
             this.lblHint.TabIndex = 3;
             this.lblHint.Text = "💡 Tip: Click on any Filipino word below to look up its English definition and sy" +
                 "nonyms.";
-            // 
-            // rtbSlideText
-            // 
-            this.rtbSlideText.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
-                        | System.Windows.Forms.AnchorStyles.Left)
-                        | System.Windows.Forms.AnchorStyles.Right)));
-            this.rtbSlideText.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(25)))), ((int)(((byte)(26)))), ((int)(((byte)(27)))));
-            this.rtbSlideText.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.rtbSlideText.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.rtbSlideText.Font = new System.Drawing.Font("Arial Rounded MT Bold", 13.8F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.rtbSlideText.ForeColor = System.Drawing.Color.White;
-            this.rtbSlideText.Location = new System.Drawing.Point(47, 195);
-            this.rtbSlideText.Name = "rtbSlideText";
-            this.rtbSlideText.ReadOnly = true;
-            this.rtbSlideText.Size = new System.Drawing.Size(1169, 390);
-            this.rtbSlideText.TabIndex = 5;
-            this.rtbSlideText.Text = "";
-            this.rtbSlideText.MouseClick += new System.Windows.Forms.MouseEventHandler(this.RtbSlideText_MouseClick);
             // 
             // pnlDictionaryHover
             // 
@@ -219,7 +204,7 @@ namespace Kuwento.Forms
             this.btnPrev.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnPrev.Font = new System.Drawing.Font("Arial Rounded MT Bold", 10.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnPrev.ForeColor = System.Drawing.Color.Silver;
-            this.btnPrev.Location = new System.Drawing.Point(839, 610);
+            this.btnPrev.Location = new System.Drawing.Point(776, 610);
             this.btnPrev.Name = "btnPrev";
             this.btnPrev.Size = new System.Drawing.Size(177, 42);
             this.btnPrev.TabIndex = 6;
@@ -234,13 +219,42 @@ namespace Kuwento.Forms
             this.btnNext.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnNext.Font = new System.Drawing.Font("Arial Rounded MT Bold", 10.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnNext.ForeColor = System.Drawing.Color.Black;
-            this.btnNext.Location = new System.Drawing.Point(1039, 610);
+            this.btnNext.Location = new System.Drawing.Point(976, 610);
             this.btnNext.Name = "btnNext";
             this.btnNext.Size = new System.Drawing.Size(177, 42);
             this.btnNext.TabIndex = 7;
             this.btnNext.Text = "Sunod na Pahina →";
             this.btnNext.UseVisualStyleBackColor = false;
             this.btnNext.Click += new System.EventHandler(this.BtnNext_Click);
+            // 
+            // pnlSlideContainer
+            // 
+            this.pnlSlideContainer.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+                        | System.Windows.Forms.AnchorStyles.Left)
+                        | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlSlideContainer.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(25)))), ((int)(((byte)(26)))), ((int)(((byte)(27)))));
+            this.pnlSlideContainer.Controls.Add(this.rtbSlideText);
+            this.pnlSlideContainer.Location = new System.Drawing.Point(103, 212);
+            this.pnlSlideContainer.Name = "pnlSlideContainer";
+            this.pnlSlideContainer.Padding = new System.Windows.Forms.Padding(24);
+            this.pnlSlideContainer.Size = new System.Drawing.Size(1050, 361);
+            this.pnlSlideContainer.TabIndex = 8;
+            // 
+            // rtbSlideText
+            // 
+            this.rtbSlideText.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(25)))), ((int)(((byte)(26)))), ((int)(((byte)(27)))));
+            this.rtbSlideText.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.rtbSlideText.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.rtbSlideText.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.rtbSlideText.Font = new System.Drawing.Font("Arial Rounded MT Bold", 18F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.rtbSlideText.ForeColor = System.Drawing.Color.White;
+            this.rtbSlideText.Location = new System.Drawing.Point(24, 24);
+            this.rtbSlideText.Name = "rtbSlideText";
+            this.rtbSlideText.ReadOnly = true;
+            this.rtbSlideText.Size = new System.Drawing.Size(1002, 313);
+            this.rtbSlideText.TabIndex = 6;
+            this.rtbSlideText.Text = "";
+            this.rtbSlideText.MouseClick += new System.Windows.Forms.MouseEventHandler(this.RtbSlideText_MouseClick);
             // 
             // StoryReaderForm
             // 
@@ -252,19 +266,19 @@ namespace Kuwento.Forms
             this.Controls.Add(this.lblStoryTitle);
             this.Controls.Add(this.lblSlideCounter);
             this.Controls.Add(this.lblHint);
-            this.Controls.Add(this.rtbSlideText);
             this.Controls.Add(this.btnPrev);
             this.Controls.Add(this.btnNext);
+            this.Controls.Add(this.pnlSlideContainer);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.KeyPreview = true;
             this.Name = "StoryReaderForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Kuwento — Daily Filipino Story & Game";
-            this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
             this.KeyDown += new System.Windows.Forms.KeyEventHandler(this.StoryReaderForm_KeyDown);
             this.pnlTopBar.ResumeLayout(false);
             this.pnlTopBar.PerformLayout();
             this.pnlDictionaryHover.ResumeLayout(false);
+            this.pnlSlideContainer.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
         }
@@ -278,7 +292,6 @@ namespace Kuwento.Forms
         private System.Windows.Forms.Label lblStoryTitle;
         private System.Windows.Forms.Label lblSlideCounter;
         private System.Windows.Forms.Label lblHint;
-        private System.Windows.Forms.RichTextBox rtbSlideText;
         private System.Windows.Forms.Panel pnlDictionaryHover;
         private System.Windows.Forms.Button btnCloseHover;
         private System.Windows.Forms.Label lblDictWord;
@@ -286,5 +299,7 @@ namespace Kuwento.Forms
         private System.Windows.Forms.Label lblDictSyn;
         private System.Windows.Forms.Button btnPrev;
         private System.Windows.Forms.Button btnNext;
+        private System.Windows.Forms.Panel pnlSlideContainer;
+        private System.Windows.Forms.RichTextBox rtbSlideText;
     }
 }

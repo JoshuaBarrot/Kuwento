@@ -10,6 +10,7 @@ namespace Kuwento.Forms
     public partial class StoryReaderForm : Form
     {
         private UserAccount _user = UserAccount.CreateGuest();
+        private int? _completedTodayScore = null;
         private readonly Story _story = new Story();
         private int _currentSlideIndex = 0;
 
@@ -41,16 +42,21 @@ namespace Kuwento.Forms
             }
         }
 
-        private void RefreshUserSession()
+       private void RefreshUserSession()
         {
-            lblUserBadge.Text = $"#Kwento {_story.StoryID}";
+            lblUserBadge.Text = $"#Kuwento {_story.StoryID}";
 
             if (_user.IsGuest)
             {
+                _completedTodayScore = null;
+                btnLoginLogout.Text = "👤 Log In";
                 lblTierBadge.Text = "Log in to unlock tiers";
             }
             else
             {
+                _completedTodayScore = DatabaseHelper.GetCompletedTodayScore(_user.UserID, _story.StoryID);
+                btnLoginLogout.Text = "👤 Log Out";
+
                 string tierName = _user.AccountTier switch
                 {
                     1 => "Sabik",
@@ -59,8 +65,9 @@ namespace Kuwento.Forms
                     _ => "Sabik"
                 };
 
-                lblTierBadge.Text = $"Tier: {tierName}";
+                lblTierBadge.Text = $"{_user.Username}: {tierName}";
             }
+
             LoadSlide();
         }
 
@@ -94,7 +101,9 @@ namespace Kuwento.Forms
 
             if (_currentSlideIndex == 4)
             {
-                btnNext.Text = "Simulan ang quiz →";
+                btnNext.Text = _completedTodayScore.HasValue
+                    ? "Tignan ang iyong puntos ngayon →"
+                    : "Simulan ang Quiz →";
             }
             else
             {
@@ -128,10 +137,10 @@ namespace Kuwento.Forms
                 return;
             }
 
-            int panelX = Math.Min(rtbSlideText.Left + e.X + 10, ClientSize.Width - pnlDictionaryHover.Width - 15);
-            int panelY = Math.Min(rtbSlideText.Top + e.Y + 15, ClientSize.Height - pnlDictionaryHover.Height - 15);
+            Point clickOnForm = PointToClient(rtbSlideText.PointToScreen(e.Location));
+            int panelX = Math.Min(clickOnForm.X + 10, ClientSize.Width - pnlDictionaryHover.Width - 15);
+            int panelY = Math.Min(clickOnForm.Y + 15, ClientSize.Height - pnlDictionaryHover.Height - 15);
             pnlDictionaryHover.Location = new Point(Math.Max(15, panelX), Math.Max(15, panelY));
-
             lblDictWord.Text = clickedWord.ToUpperInvariant();
             lblDictDef.Text = "Looking up definition...";
             lblDictSyn.Text = "";
@@ -170,15 +179,28 @@ namespace Kuwento.Forms
                 return;
             }
 
-            if (_story.StoryID == 0)
+            // Slide 5 finished: if logged-in user already played today, open ResultForm directly
+            if (!_user.IsGuest && _completedTodayScore.HasValue)
             {
-                MessageBox.Show("No stories have been added to the database yet. Press Ctrl + Shift + D to add Story #1.", "No Content", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                this.Hide();
+                using (var resultForm = new ResultForm(_user, _story, _completedTodayScore.Value, this, isReviewOnly: true))
+                {
+                    resultForm.ShowDialog();
+                }
+                this.Show();
                 return;
             }
 
-            Hide();
-            var quizForm = new QuizGameForm(_user, _story, this);
-            quizForm.Show();
+            // Otherwise, start the 10-question quiz normally (passing 'this' as readerForm)
+            this.Hide();
+            using (var quizForm = new QuizGameForm(_user, _story, this))
+            {
+                quizForm.ShowDialog();
+            }
+
+            // Re-check database after returning from QuizGameForm so they cannot replay immediately
+            RefreshUserSession();
+            this.Show();
         }
 
         public void ResetToStart()
@@ -192,5 +214,6 @@ namespace Kuwento.Forms
         {
 
         }
+
     }
 }

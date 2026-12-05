@@ -18,6 +18,9 @@ namespace Kuwento
                 DatabaseSeeder.InitializeDatabase();
 
                 UserAccount guestUser = UserAccount.CreateGuest();
+                
+                // Pull any new JSON stories uploaded to the public GitHub content/ folder
+                DatabaseHelper.SyncContentFromGitHubAsync().GetAwaiter().GetResult();
                 Story dailyStory = DatabaseHelper.GetDailyStory();
 
                 Application.Run(new StoryReaderForm(guestUser, dailyStory));

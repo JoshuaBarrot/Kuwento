@@ -8,6 +8,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Kuwento.Models;
 namespace Kuwento.DataAccess
@@ -119,6 +120,225 @@ namespace Kuwento.DataAccess
             cmd.ExecuteNonQuery();
         }
 
+        // =========================================================
+        // GITHUB PUBLIC REPO CONTENT SYNC START
+        // =========================================================
+        private const string GitHubOwner = "YOUR_GITHUB_USERNAME";
+        private const string GitHubRepo = "YOUR_REPO_NAME";
+        private const string GitHubContentFolder = "content";
+
+        private class GitHubFileEntry
+        {
+            [JsonPropertyName("name")]
+            public string Name { get; set; } = string.Empty;
+
+            [JsonPropertyName("download_url")]
+            public string? DownloadUrl { get; set; }
+        }
+
+        private class RemoteStoryFeed
+        {
+            public string Title { get; set; } = string.Empty;
+            public List<string> Slides { get; set; } = new();
+            public List<RemoteQuestionItem> Questions { get; set; } = new();
+        }
+
+        private class RemoteQuestionItem
+        {
+            public int Tier { get; set; } = 1;
+            public string QuestionType { get; set; } = "Talasalitaan";
+            public string QuestionText { get; set; } = string.Empty;
+            public string OptionA { get; set; } = string.Empty;
+            public string OptionB { get; set; } = string.Empty;
+            public string OptionC { get; set; } = string.Empty;
+            public string OptionD { get; set; } = string.Empty;
+            public string CorrectOption { get; set; } = "A";
+        }
+
+        public static async Task SyncContentFromGitHubAsync()
+        {
+            try
+            {
+                if (!_httpClient.DefaultRequestHeaders.UserAgent.TryParseAdd("KuwentoApp/1.0"))
+                {
+                    // Header already configured
+                }
+
+                string apiUrl = $"https://api.github.com/repos/{GitHubOwner}/{GitHubRepo}/contents/{GitHubContentFolder}";
+                using var response = await _httpClient.GetAsync(apiUrl);
+                if (!response.IsSuccessStatusCode)
+                    return; // Offline or folder not created yet — continue using local Access DB
+
+                string listingJson = await response.Content.ReadAsStringAsync();
+                var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                var files = JsonSerializer.Deserialize<List<GitHubFileEntry>>(listingJson, jsonOptions);
+
+                if (files == null || files.Count == 0)
+                    return;
+
+                using var conn = GetConnection();
+                conn.Open();
+
+                // Load existing story titles so already-imported JSON files are skipped
+                var existingTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var titleCmd = new OleDbCommand("SELECT Title FROM Stories", conn))
+                using (var reader = titleCmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        if (reader["Title"] != DBNull.Value)
+                            existingTitles.Add(reader["Title"].ToString()!.Trim());
+                    }
+                }
+
+                foreach (var file in files.OrderBy(f => f.Name))
+                {
+                    if (!file.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(file.DownloadUrl))
+                        continue;
+
+                    string rawStoryJson = await _httpClient.GetStringAsync(file.DownloadUrl);
+                    var feed = JsonSerializer.Deserialize<RemoteStoryFeed>(rawStoryJson, jsonOptions);
+
+                    if (feed == null || string.IsNullOrWhiteSpace(feed.Title) || feed.Slides.Count < 5)
+                        continue;
+
+                    if (existingTitles.Contains(feed.Title.Trim()))
+                        continue; // Already imported into Kuwento.accdb
+
+                    InsertImportedStoryAndQuestions(conn, feed);
+                    existingTitles.Add(feed.Title.Trim());
+                }
+            }
+            catch
+            {
+                // Fail silently when offline or rate-limited so the app still launches locally
+            }
+        }
+
+        private static void InsertImportedStoryAndQuestions(OleDbConnection conn, RemoteStoryFeed feed)
+        {
+            bool storyIdAuto = IsColumnAutoIncrement(conn, "Stories", "StoryID");
+            int newStoryId;
+
+            if (storyIdAuto)
+            {
+                string insertStory = "INSERT INTO Stories (Title, Slide1, Slide2, Slide3, Slide4, Slide5) VALUES (?, ?, ?, ?, ?, ?)";
+                using var cmd = new OleDbCommand(insertStory, conn);
+                cmd.Parameters.Add("?", OleDbType.VarWChar).Value = feed.Title.Trim();
+                for (int i = 0; i < 5; i++)
+                    cmd.Parameters.Add("?", OleDbType.LongVarWChar).Value = feed.Slides[i];
+                cmd.ExecuteNonQuery();
+
+                using var idCmd = new OleDbCommand("SELECT @@IDENTITY", conn);
+                newStoryId = Convert.ToInt32(idCmd.ExecuteScalar());
+            }
+            else
+            {
+                using var maxCmd = new OleDbCommand("SELECT IIF(MAX(StoryID) IS NULL, 0, MAX(StoryID)) + 1 FROM Stories", conn);
+                newStoryId = Convert.ToInt32(maxCmd.ExecuteScalar());
+
+                string insertStory = "INSERT INTO Stories (StoryID, Title, Slide1, Slide2, Slide3, Slide4, Slide5) VALUES (?, ?, ?, ?, ?, ?, ?)";
+                using var cmd = new OleDbCommand(insertStory, conn);
+                cmd.Parameters.Add("?", OleDbType.Integer).Value = newStoryId;
+                cmd.Parameters.Add("?", OleDbType.VarWChar).Value = feed.Title.Trim();
+                for (int i = 0; i < 5; i++)
+                    cmd.Parameters.Add("?", OleDbType.LongVarWChar).Value = feed.Slides[i];
+                cmd.ExecuteNonQuery();
+            }
+
+            // Detect your Questions table name ("Questions" or "QuizQuestions") and tier column ("Tier" or "DifficultyTier")
+            var tables = conn.GetSchema("Tables");
+            string qTable = "Questions";
+            foreach (System.Data.DataRow row in tables.Rows)
+            {
+                string? tName = row["TABLE_NAME"]?.ToString();
+                if (tName != null && (tName.Equals("QuizQuestions", StringComparison.OrdinalIgnoreCase) ||
+                                    tName.Equals("Questions", StringComparison.OrdinalIgnoreCase)))
+                {
+                    qTable = tName;
+                    break;
+                }
+            }
+
+            var qCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var colSchema = conn.GetSchema("Columns", new string?[] { null, null, qTable, null });
+            foreach (System.Data.DataRow row in colSchema.Rows)
+            {
+                if (row["COLUMN_NAME"] != DBNull.Value)
+                    qCols.Add(row["COLUMN_NAME"].ToString()!);
+            }
+
+            string tierCol = qCols.Contains("DifficultyTier") ? "DifficultyTier" : "Tier";
+            bool qIdAuto = IsColumnAutoIncrement(conn, qTable, "QuestionID");
+
+            int nextQId = 1;
+            if (!qIdAuto && qCols.Contains("QuestionID"))
+            {
+                using var maxQCmd = new OleDbCommand($"SELECT IIF(MAX(QuestionID) IS NULL, 0, MAX(QuestionID)) + 1 FROM [{qTable}]", conn);
+                nextQId = Convert.ToInt32(maxQCmd.ExecuteScalar());
+            }
+
+            foreach (var q in feed.Questions)
+            {
+                if (!qIdAuto && qCols.Contains("QuestionID"))
+                {
+                    string qSql = $@"INSERT INTO [{qTable}] 
+                        (QuestionID, StoryID, [{tierCol}], QuestionType, QuestionText, OptionA, OptionB, OptionC, OptionD, CorrectOption) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    using var qCmd = new OleDbCommand(qSql, conn);
+                    qCmd.Parameters.Add("?", OleDbType.Integer).Value = nextQId++;
+                    qCmd.Parameters.Add("?", OleDbType.Integer).Value = newStoryId;
+                    qCmd.Parameters.Add("?", OleDbType.Integer).Value = q.Tier;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.QuestionType;
+                    qCmd.Parameters.Add("?", OleDbType.LongVarWChar).Value = q.QuestionText;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.OptionA;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.OptionB;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.OptionC;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.OptionD;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.CorrectOption;
+                    qCmd.ExecuteNonQuery();
+                }
+                else
+                {
+                    string qSql = $@"INSERT INTO [{qTable}] 
+                        (StoryID, [{tierCol}], QuestionType, QuestionText, OptionA, OptionB, OptionC, OptionD, CorrectOption) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    using var qCmd = new OleDbCommand(qSql, conn);
+                    qCmd.Parameters.Add("?", OleDbType.Integer).Value = newStoryId;
+                    qCmd.Parameters.Add("?", OleDbType.Integer).Value = q.Tier;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.QuestionType;
+                    qCmd.Parameters.Add("?", OleDbType.LongVarWChar).Value = q.QuestionText;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.OptionA;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.OptionB;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.OptionC;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.OptionD;
+                    qCmd.Parameters.Add("?", OleDbType.VarWChar).Value = q.CorrectOption;
+                    qCmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        private static bool IsColumnAutoIncrement(OleDbConnection conn, string tableName, string columnName)
+        {
+            using var cmd = new OleDbCommand($"SELECT * FROM [{tableName}] WHERE 1=0", conn);
+            using var reader = cmd.ExecuteReader(System.Data.CommandBehavior.SchemaOnly);
+            var schema = reader.GetSchemaTable();
+            if (schema == null) return false;
+
+            foreach (System.Data.DataRow row in schema.Rows)
+            {
+                if (row["ColumnName"]?.ToString()?.Equals(columnName, StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    return row["IsAutoIncrement"] != DBNull.Value && Convert.ToBoolean(row["IsAutoIncrement"]);
+                }
+            }
+            return false;
+        }
+
+        // =========================================================
+        // GITHUB PUBLIC REPO CONTENT SYNC END
+        // =========================================================
+
         public static Story GetDailyStory()
         {
                     using var conn = GetConnection();
@@ -178,6 +398,125 @@ namespace Kuwento.DataAccess
             throw new InvalidOperationException("Daily story could not be loaded.");
         }
 
+
+
+    public static int? GetCompletedTodayScore(int userId, int storyId)
+    {
+        string todayStr = DateTime.Today.ToString("yyyy-MM-dd");
+
+        using var conn = GetConnection();
+        conn.Open();
+
+        // 1. Check GameHistory first (handles yyyy-MM-dd text or DateTime columns)
+        var ghCols = new List<string>();
+        var ghSchema = conn.GetSchema("Columns", new string?[] { null, null, "GameHistory", null });
+        foreach (System.Data.DataRow row in ghSchema.Rows)
+        {
+            string? colName = row["COLUMN_NAME"]?.ToString();
+            if (!string.IsNullOrEmpty(colName))
+                ghCols.Add(colName);
+        }
+
+        string? ghUserCol = ghCols.FirstOrDefault(c =>
+            c.Contains("User", StringComparison.OrdinalIgnoreCase) ||
+            c.Contains("Account", StringComparison.OrdinalIgnoreCase));
+
+        string? ghStoryCol = ghCols.FirstOrDefault(c =>
+            c.Contains("Story", StringComparison.OrdinalIgnoreCase));
+
+        string? ghScoreCol = ghCols.FirstOrDefault(c => c.Equals("TotalScore", StringComparison.OrdinalIgnoreCase))
+                        ?? ghCols.FirstOrDefault(c => c.Equals("Score", StringComparison.OrdinalIgnoreCase))
+                        ?? ghCols.FirstOrDefault(c => c.Contains("Score", StringComparison.OrdinalIgnoreCase) ||
+                                                        c.Contains("Point", StringComparison.OrdinalIgnoreCase) ||
+                                                        c.Contains("Result", StringComparison.OrdinalIgnoreCase));
+
+        string? ghDateCol = ghCols.FirstOrDefault(c =>
+            c.Contains("Played", StringComparison.OrdinalIgnoreCase) ||
+            c.Contains("Date", StringComparison.OrdinalIgnoreCase) ||
+            c.Contains("Time", StringComparison.OrdinalIgnoreCase));
+
+        int? foundScore = null;
+
+        if (ghUserCol != null && ghDateCol != null)
+        {
+            string sql = $"SELECT * FROM GameHistory WHERE [{ghUserCol}] = ?";
+            using var cmd = new OleDbCommand(sql, conn);
+            cmd.Parameters.Add("?", OleDbType.Integer).Value = userId;
+
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                if (reader[ghDateCol] == DBNull.Value)
+                    continue;
+
+                if (ghStoryCol != null && reader[ghStoryCol] != DBNull.Value)
+                {
+                    int rowStoryId = Convert.ToInt32(reader[ghStoryCol]);
+                    if (rowStoryId != 0 && rowStoryId != storyId)
+                        continue;
+                }
+
+                string rawDate = reader[ghDateCol].ToString() ?? "";
+                bool isToday = rawDate.StartsWith(todayStr, StringComparison.OrdinalIgnoreCase) ||
+                            (DateTime.TryParse(rawDate, out DateTime dt) && dt.Date == DateTime.Today);
+
+                if (isToday)
+                {
+                    foundScore = (ghScoreCol != null && reader[ghScoreCol] != DBNull.Value)
+                        ? Convert.ToInt32(reader[ghScoreCol])
+                        : 0;
+                }
+            }
+        }
+
+        if (foundScore.HasValue)
+            return foundScore.Value;
+
+        // 2. Fallback: Check Users table for a LastPlayed column matching yyyy-MM-dd
+        var userCols = new List<string>();
+        var userSchema = conn.GetSchema("Columns", new string?[] { null, null, "Users", null });
+        foreach (System.Data.DataRow row in userSchema.Rows)
+        {
+            string? colName = row["COLUMN_NAME"]?.ToString();
+            if (!string.IsNullOrEmpty(colName))
+                userCols.Add(colName);
+        }
+
+        string? uIdCol = userCols.FirstOrDefault(c => c.Equals("UserID", StringComparison.OrdinalIgnoreCase))
+                    ?? userCols.FirstOrDefault(c => c.Contains("User", StringComparison.OrdinalIgnoreCase) && c.Contains("ID", StringComparison.OrdinalIgnoreCase));
+
+        string? uLastPlayedCol = userCols.FirstOrDefault(c =>
+            c.Contains("Played", StringComparison.OrdinalIgnoreCase) ||
+            c.Contains("LastDate", StringComparison.OrdinalIgnoreCase));
+
+        if (uIdCol != null && uLastPlayedCol != null)
+        {
+            string userSql = $"SELECT [{uLastPlayedCol}] FROM Users WHERE [{uIdCol}] = ?";
+            using var uCmd = new OleDbCommand(userSql, conn);
+            uCmd.Parameters.Add("?", OleDbType.Integer).Value = userId;
+
+            object? val = uCmd.ExecuteScalar();
+            if (val != null && val != DBNull.Value)
+            {
+                string rawUserDate = val.ToString() ?? "";
+                if (rawUserDate.StartsWith(todayStr, StringComparison.OrdinalIgnoreCase) ||
+                    (DateTime.TryParse(rawUserDate, out DateTime uDt) && uDt.Date == DateTime.Today))
+                {
+                    return 0; // Completed today (recorded on Users.LastPlayed)
+                }
+            }
+        }
+
+        return null;
+    }
+
+        public class RemoteStoryPackage
+    {
+        public int StoryID { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string[] Slides { get; set; } = new string[5];
+        public List<QuizQuestion> Questions { get; set; } = new List<QuizQuestion>();
+    }
         
         // HYBRID TAGALOG DICTIONARY (ACCESS CACHE + FREEDICTIONARYAPI)
         // Source and Code in this section is mainly taken from online sources

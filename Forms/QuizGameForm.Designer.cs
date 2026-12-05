@@ -106,7 +106,7 @@ namespace Kuwento.Forms
             this.rbA.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
             this.rbA.Location = new System.Drawing.Point(53, 299);
             this.rbA.Name = "rbA";
-            this.rbA.Size = new System.Drawing.Size(1160, 34);
+            this.rbA.Size = new System.Drawing.Size(1160, 55);
             this.rbA.TabIndex = 4;
             this.rbA.Text = "A. Option A";
             // 
@@ -116,9 +116,9 @@ namespace Kuwento.Forms
                         | System.Windows.Forms.AnchorStyles.Right)));
             this.rbB.Font = new System.Drawing.Font("Arial", 16.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.rbB.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
-            this.rbB.Location = new System.Drawing.Point(53, 354);
+            this.rbB.Location = new System.Drawing.Point(53, 361);
             this.rbB.Name = "rbB";
-            this.rbB.Size = new System.Drawing.Size(1160, 42);
+            this.rbB.Size = new System.Drawing.Size(1160, 57);
             this.rbB.TabIndex = 5;
             this.rbB.Text = "B. Option B";
             // 
@@ -128,9 +128,9 @@ namespace Kuwento.Forms
                         | System.Windows.Forms.AnchorStyles.Right)));
             this.rbC.Font = new System.Drawing.Font("Arial", 16.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.rbC.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
-            this.rbC.Location = new System.Drawing.Point(53, 417);
+            this.rbC.Location = new System.Drawing.Point(53, 425);
             this.rbC.Name = "rbC";
-            this.rbC.Size = new System.Drawing.Size(1160, 32);
+            this.rbC.Size = new System.Drawing.Size(1160, 54);
             this.rbC.TabIndex = 6;
             this.rbC.Text = "C. Option C";
             // 
@@ -140,9 +140,9 @@ namespace Kuwento.Forms
                         | System.Windows.Forms.AnchorStyles.Right)));
             this.rbD.Font = new System.Drawing.Font("Arial", 16.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.rbD.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
-            this.rbD.Location = new System.Drawing.Point(53, 470);
+            this.rbD.Location = new System.Drawing.Point(53, 486);
             this.rbD.Name = "rbD";
-            this.rbD.Size = new System.Drawing.Size(1160, 32);
+            this.rbD.Size = new System.Drawing.Size(1160, 51);
             this.rbD.TabIndex = 7;
             this.rbD.Text = "D. Option D";
             // 
@@ -153,9 +153,9 @@ namespace Kuwento.Forms
             this.btnSubmitAnswer.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSubmitAnswer.Font = new System.Drawing.Font("Arial Rounded MT Bold", 10.2F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnSubmitAnswer.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(18)))), ((int)(((byte)(19)))), ((int)(((byte)(20)))));
-            this.btnSubmitAnswer.Location = new System.Drawing.Point(1023, 554);
+            this.btnSubmitAnswer.Location = new System.Drawing.Point(1006, 554);
             this.btnSubmitAnswer.Name = "btnSubmitAnswer";
-            this.btnSubmitAnswer.Size = new System.Drawing.Size(190, 44);
+            this.btnSubmitAnswer.Size = new System.Drawing.Size(207, 55);
             this.btnSubmitAnswer.TabIndex = 8;
             this.btnSubmitAnswer.Text = "Ipasa ang Sagot →";
             this.btnSubmitAnswer.UseVisualStyleBackColor = false;
@@ -215,7 +215,6 @@ namespace Kuwento.Forms
             this.Name = "QuizGameForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Kuwento Quiz — Tier 1: Sabik";
-            this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
             this.pnlTopBar.ResumeLayout(false);
             this.pnlTopBar.PerformLayout();
             this.ResumeLayout(false);
