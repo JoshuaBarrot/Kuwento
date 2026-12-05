@@ -94,7 +94,7 @@ Both `DeveloperContentForm` and `SyncStoriesFromRepositoryAsync()` enforce these
    * `TierLevel: 1` → 5 `"Vocabulary"` + 5 `"Context"`
    * `TierLevel: 2` → 5 `"Vocabulary"` + 5 `"Context"`
    * `TierLevel: 3` → 5 `"Vocabulary"` + 5 `"Context"`
-4. **`QuestionType`:** Must be spelled exactly `"Vocabulary"` or `"Context"` (case-sensitive).
+4. **`QuestionType`:** Must be spelled exactly `"Talasalitaan"` or `"Kalamnan"` ( Vocabulary and context respectively, case-sensitive).
 5. **`CorrectOption`:** Must be `"A"`, `"B"`, `"C"`, or `"D"`. Distribute correct answers evenly across A, B, C, and D rather than making `"A"` always correct.
 
 ---
